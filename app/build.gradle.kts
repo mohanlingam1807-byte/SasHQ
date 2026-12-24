@@ -1,4 +1,3 @@
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -17,8 +16,27 @@ android {
         versionName = "1.0"
     }
 
+    // RELEASE SIGNING
+    signingConfigs {
+        create("release") {
+            storeFile = file(
+                providers.gradleProperty("SASHQ_STORE_FILE").get()
+            )
+
+            storePassword =
+                providers.gradleProperty("SASHQ_STORE_PASSWORD").get()
+
+            keyAlias =
+                providers.gradleProperty("SASHQ_KEY_ALIAS").get()
+
+            keyPassword =
+                providers.gradleProperty("SASHQ_KEY_PASSWORD").get()
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
         }
     }
@@ -60,8 +78,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
 
-    // Background scheduling - integration later
+    // Background scheduling
     implementation("androidx.work:work-runtime-ktx:2.10.1")
 
+    // Debug tools
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
