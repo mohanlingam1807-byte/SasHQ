@@ -1,16 +1,23 @@
-﻿
 package com.mohan.sashq
 
 import android.util.Log
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+
 import kotlinx.coroutines.launch
 
 import com.mohan.sashq.domain.engine.SasHQEngine
+import com.mohan.sashq.domain.updater.UpdateInfo
 import com.mohan.sashq.features.fetcher.models.FetcherReportState
+import com.mohan.sashq.features.updater.components.UpdatePromptDialog
+import com.mohan.sashq.features.updater.models.UpdateUiState
+import com.mohan.sashq.features.updater.models.UpdateViewModel
 import com.mohan.sashq.main.layout.MainLayout
 import com.mohan.sashq.navigation.SasHQNavigation
+import com.mohan.sashq.ui.theme.SasHQColors
 
 @Composable
 fun SasHQApp(
@@ -18,6 +25,89 @@ fun SasHQApp(
     startMonitoring: () -> Unit,
     stopMonitoring: () -> Unit
 ) {
+
+    val context = LocalContext.current
+
+    // INDEPENDENT APP UPDATER
+
+    val updateViewModel: UpdateViewModel = viewModel(
+        factory = UpdateViewModel.Factory(context)
+    )
+
+    val updateState by updateViewModel.updateState.collectAsState()
+
+    var detectedUpdate by remember {
+        mutableStateOf<UpdateInfo?>(null)
+    }
+
+    var showUpdateDialog by remember {
+        mutableStateOf(false)
+    }
+
+    // AUTOMATIC UPDATE CHECK ON APP START
+
+    LaunchedEffect(Unit) {
+
+        Log.d(
+            "SasHQ_UPDATER",
+            "Checking GitHub for application updates"
+        )
+
+        updateViewModel.checkForUpdates()
+    }
+
+    // OBSERVE UPDATE STATE
+
+    LaunchedEffect(updateState) {
+
+        when (val state = updateState) {
+
+            is UpdateUiState.Available -> {
+
+                detectedUpdate = state.updateInfo
+                showUpdateDialog = true
+
+                Log.d(
+                    "SasHQ_UPDATER",
+                    "New version available: ${state.updateInfo.versionName}"
+                )
+            }
+
+            is UpdateUiState.Downloading -> {
+
+                Log.d(
+                    "SasHQ_UPDATER",
+                    "Download progress: ${state.progress}%"
+                )
+            }
+
+            is UpdateUiState.Downloaded -> {
+
+                Log.d(
+                    "SasHQ_UPDATER",
+                    "APK downloaded and verified"
+                )
+            }
+
+            is UpdateUiState.Installing -> {
+
+                Log.d(
+                    "SasHQ_UPDATER",
+                    "Opening Android installer"
+                )
+            }
+
+            is UpdateUiState.Error -> {
+
+                Log.e(
+                    "SasHQ_UPDATER",
+                    "Update error: ${state.message}"
+                )
+            }
+
+            else -> Unit
+        }
+    }
 
     // LOAD ENGINE STATE
 
@@ -51,6 +141,7 @@ fun SasHQApp(
         when (engineEnabled) {
 
             true -> {
+
                 Log.d(
                     "SasHQ_STARTUP",
                     "Saved monitoring state ON"
@@ -60,6 +151,7 @@ fun SasHQApp(
             }
 
             false -> {
+
                 Log.d(
                     "SasHQ_STARTUP",
                     "Saved monitoring state OFF"
@@ -69,6 +161,7 @@ fun SasHQApp(
             }
 
             null -> {
+
                 Log.d(
                     "SasHQ_STARTUP",
                     "Waiting for engine state"
@@ -110,8 +203,6 @@ fun SasHQApp(
         }
     ) {
 
-        // PAGE CONTENT
-
         SasHQNavigation(
             selectedPage = selectedPage,
             engine = engine,
@@ -136,5 +227,59 @@ fun SasHQApp(
             }
         )
     }
-}
 
+    // AUTOMATIC UPDATE POPUP
+
+    val updateInfo = detectedUpdate
+
+    if (showUpdateDialog && updateInfo != null) {
+
+        val isDownloading =
+            updateState is UpdateUiState.Downloading
+
+        val isDownloaded =
+            updateState is UpdateUiState.Downloaded
+
+        val isInstalling =
+            updateState is UpdateUiState.Installing
+
+        val downloadProgress =
+            (updateState as? UpdateUiState.Downloading)
+                ?.progress ?: 0
+
+        UpdatePromptDialog(
+            updateInfo = updateInfo,
+            colors = SasHQColors.Dark,
+
+            isDownloading = isDownloading,
+            isDownloaded = isDownloaded,
+            isInstalling = isInstalling,
+            downloadProgress = downloadProgress,
+
+            onUpdate = {
+
+                when (updateState) {
+
+                    is UpdateUiState.Available,
+                    is UpdateUiState.Error -> {
+
+                        updateViewModel.downloadUpdate(
+                            updateInfo
+                        )
+                    }
+
+                    is UpdateUiState.Downloaded -> {
+
+                        updateViewModel.installUpdate()
+                    }
+
+                    else -> Unit
+                }
+            },
+
+            onLater = {
+                showUpdateDialog = false
+            }
+        )
+    }
+}
