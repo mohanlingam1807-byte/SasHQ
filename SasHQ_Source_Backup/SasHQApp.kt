@@ -93,8 +93,7 @@ fun SasHQApp(
 
         onEngineToggle = {
 
-            val newState =
-                !(engineEnabled ?: false)
+            val newState = !(engineEnabled ?: false)
 
             coroutineScope.launch {
                 engine.setMasterEnabled(newState)
@@ -108,15 +107,17 @@ fun SasHQApp(
         onPageSelected = {
             selectedPage = it
         }
-    ) {
 
-        // PAGE CONTENT
+    ) { currentEngineEnabled, toggleEngine ->
+
+        // APPLICATION NAVIGATION
 
         SasHQNavigation(
             selectedPage = selectedPage,
             engine = engine,
-            engineEnabled = engineEnabled == true,
+            engineEnabled = currentEngineEnabled,
             report = report,
+            onEngineToggle = toggleEngine,
 
             onNavigate = {
                 selectedPage = it
@@ -137,4 +138,3 @@ fun SasHQApp(
         )
     }
 }
-

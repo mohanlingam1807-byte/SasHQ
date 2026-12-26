@@ -1,7 +1,7 @@
-
+﻿
 package com.mohan.sashq.service
 
-
+import kotlinx.coroutines.CancellationException
 // Android notification classes
 import android.app.Notification
 import android.app.NotificationChannel
@@ -595,7 +595,11 @@ Log.d(
 "SasHQ_SERVICE",
 "Next fetch in ${actualWait / 1000} seconds"
 )
-
+Log.d(
+    "SasHQ_HEARTBEAT",
+    "Entering wait. Current time: ${engine.formatIstTime(engine.nowIst())} | " +
+        "Next fetch: ${engine.formatIstTime(finalNextFetch)}"
+)
 // ------------------------------------
 // WAIT FOR NEXT FETCH
 // ------------------------------------
@@ -607,34 +611,36 @@ Log.d(
 // The same coroutine remains alive,
 // waits and executes the next fetch.
 delay(actualWait)
+Log.d(
+    "SasHQ_HEARTBEAT",
+    "Wait completed. Current time: ${engine.formatIstTime(engine.nowIst())}"
+)
+} catch (e: CancellationException) {
+    // Cancellation is expected when the service is stopping.
+    // Rethrow it so the coroutine can terminate cleanly.
+    throw e
 
 } catch (e: Exception) {
+    Log.e(
+        "SasHQ_SERVICE",
+        "Unexpected monitoring error",
+        e
+    )
 
-Log.e(
-"SasHQ_SERVICE",
-"Unexpected monitoring error",
-e
-)
+    // Retry after 10 minutes following an unexpected exception.
+    val next = engine.nowIst().plusMinutes(10)
 
-// Retry after 10 minutes following
-// an unexpected exception.
-val next = engine.nowIst().plusMinutes(10)
+    updateNotification(
+        status = "Error • Monitoring will resume",
+        lastFetch = getLastFetchText(),
+        nextFetch = engine.formatIstTime(next)
+    )
 
-updateNotification(
-status = "Error • Monitoring will resume",
-lastFetch = getLastFetchText(),
-nextFetch = engine.formatIstTime(next)
-)
-
-delay(FETCH_INTERVAL_MS)
+    delay(FETCH_INTERVAL_MS)
 }
 }
 }
 }
-
-// ----------------------------------------------------
-// NOTIFICATION CLICK ACTION
-// ----------------------------------------------------
 
 private fun createNotificationPendingIntent(): PendingIntent {
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mohan.sashq.R
 import com.mohan.sashq.ui.theme.SasHQPalette
@@ -31,11 +32,16 @@ import com.mohan.sashq.ui.theme.SasHQPalette
 fun NotificationCenterButton(
     colors: SasHQPalette,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    buttonSize: Dp = 46.dp
 ) {
-    val shape = RoundedCornerShape(14.dp)
 
-    val interactionSource = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(12.dp)
+
+    val interactionSource = remember {
+        MutableInteractionSource()
+    }
+
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val scale by animateFloatAsState(
@@ -46,7 +52,7 @@ fun NotificationCenterButton(
 
     Box(
         modifier = modifier
-            .size(46.dp)
+            .size(buttonSize)
             .scale(scale)
             .clip(shape)
             .background(colors.surface)
@@ -65,12 +71,14 @@ fun NotificationCenterButton(
             },
         contentAlignment = Alignment.Center
     ) {
+
         Image(
-            painter = painterResource(R.drawable.notification_center_icon),
+            painter = painterResource(
+                R.drawable.notification_center_icon
+            ),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(50.dp)
+            modifier = Modifier.size(buttonSize * 1.08f)
         )
     }
 }
-

@@ -1,8 +1,10 @@
+
 package com.mohan.sashq
 
 import android.util.Log
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -27,8 +29,15 @@ fun SasHQApp(
 ) {
 
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
-    // INDEPENDENT APP UPDATER
+    // LOGIN POPUP STATE
+
+    var showSastraLoginPanel by remember {
+        mutableStateOf(false)
+    }
+
+    // UPDATE VIEW MODEL
 
     val updateViewModel: UpdateViewModel = viewModel(
         factory = UpdateViewModel.Factory(context)
@@ -44,7 +53,7 @@ fun SasHQApp(
         mutableStateOf(false)
     }
 
-    // AUTOMATIC UPDATE CHECK ON APP START
+    // CHECK APPLICATION UPDATES
 
     LaunchedEffect(Unit) {
 
@@ -56,25 +65,18 @@ fun SasHQApp(
         updateViewModel.checkForUpdates()
     }
 
-    // OBSERVE UPDATE STATE
+    // UPDATE STATE OBSERVER
 
     LaunchedEffect(updateState) {
 
         when (val state = updateState) {
 
             is UpdateUiState.Available -> {
-
                 detectedUpdate = state.updateInfo
                 showUpdateDialog = true
-
-                Log.d(
-                    "SasHQ_UPDATER",
-                    "New version available: ${state.updateInfo.versionName}"
-                )
             }
 
             is UpdateUiState.Downloading -> {
-
                 Log.d(
                     "SasHQ_UPDATER",
                     "Download progress: ${state.progress}%"
@@ -82,7 +84,6 @@ fun SasHQApp(
             }
 
             is UpdateUiState.Downloaded -> {
-
                 Log.d(
                     "SasHQ_UPDATER",
                     "APK downloaded and verified"
@@ -90,7 +91,6 @@ fun SasHQApp(
             }
 
             is UpdateUiState.Installing -> {
-
                 Log.d(
                     "SasHQ_UPDATER",
                     "Opening Android installer"
@@ -98,7 +98,6 @@ fun SasHQApp(
             }
 
             is UpdateUiState.Error -> {
-
                 Log.e(
                     "SasHQ_UPDATER",
                     "Update error: ${state.message}"
@@ -109,39 +108,37 @@ fun SasHQApp(
         }
     }
 
-    // LOAD ENGINE STATE
+    // ENGINE STATE
 
     val engineEnabled by produceState<Boolean?>(
         initialValue = null,
         key1 = engine
     ) {
+
         engine.isEngineEnabled.collect { enabled ->
             value = enabled
         }
     }
 
-    // COLLECT FETCHER REPORT
+    // FETCHER REPORT
 
     val report by engine.fetcherReport.collectAsState(
         initial = FetcherReportState()
     )
 
-    val coroutineScope = rememberCoroutineScope()
-
-    // CURRENT PAGE
+    // PAGE NAVIGATION
 
     var selectedPage by remember {
         mutableStateOf("Home")
     }
 
-    // SYNCHRONIZE MONITORING SERVICE
+    // ENGINE MONITORING
 
     LaunchedEffect(engineEnabled) {
 
         when (engineEnabled) {
 
             true -> {
-
                 Log.d(
                     "SasHQ_STARTUP",
                     "Saved monitoring state ON"
@@ -151,7 +148,6 @@ fun SasHQApp(
             }
 
             false -> {
-
                 Log.d(
                     "SasHQ_STARTUP",
                     "Saved monitoring state OFF"
@@ -161,7 +157,6 @@ fun SasHQApp(
             }
 
             null -> {
-
                 Log.d(
                     "SasHQ_STARTUP",
                     "Waiting for engine state"
@@ -170,12 +165,28 @@ fun SasHQApp(
         }
     }
 
-    // BACK BUTTON
+    // ANDROID BACK HANDLING
 
     BackHandler(
-        enabled = selectedPage != "Home"
+        enabled = !showSastraLoginPanel &&
+                selectedPage != "Home"
     ) {
         selectedPage = "Home"
+    }
+
+    // SHARED ENGINE TOGGLE CALLBACK
+
+    val toggleEngine: () -> Unit = {
+        val newState = !(engineEnabled ?: false)
+
+        Log.d(
+            "SasHQ_ENGINE",
+            "Engine toggle requested: $newState"
+        )
+
+        coroutineScope.launch {
+            engine.setMasterEnabled(newState)
+        }
     }
 
     // MAIN APPLICATION LAYOUT
@@ -184,30 +195,50 @@ fun SasHQApp(
         engineEnabled = engineEnabled == true,
         selectedPage = selectedPage,
 
-        onEngineToggle = {
-
-            val newState =
-                !(engineEnabled ?: false)
-
-            coroutineScope.launch {
-                engine.setMasterEnabled(newState)
-            }
-        },
+        onEngineToggle = toggleEngine,
 
         onSettingsClick = {
             selectedPage = "Settings"
         },
 
+        // MANUAL LOGIN BUTTON
+
+        onLoginClick = {
+            showSastraLoginPanel = true
+        },
+
+        showLoginPanel = showSastraLoginPanel,
+
+        onLoginDismiss = {
+            showSastraLoginPanel = false
+        },
+
         onPageSelected = {
             selectedPage = it
+        },
+
+        onSastraLoginSuccess = {
+
+            selectedPage = "Home"
+
+            Log.d(
+                "SasHQ_AUTH",
+                "SASTRA authentication successful"
+            )
         }
+
     ) {
+
+        // APPLICATION NAVIGATION
 
         SasHQNavigation(
             selectedPage = selectedPage,
             engine = engine,
             engineEnabled = engineEnabled == true,
             report = report,
+
+            // IMPORTANT: PASS ENGINE CALLBACK TO NAVIGATION
+            onEngineToggle = toggleEngine,
 
             onNavigate = {
                 selectedPage = it
@@ -228,7 +259,7 @@ fun SasHQApp(
         )
     }
 
-    // AUTOMATIC UPDATE POPUP
+    // APPLICATION UPDATE POPUP
 
     val updateInfo = detectedUpdate
 
@@ -244,8 +275,7 @@ fun SasHQApp(
             updateState is UpdateUiState.Installing
 
         val downloadProgress =
-            (updateState as? UpdateUiState.Downloading)
-                ?.progress ?: 0
+            (updateState as? UpdateUiState.Downloading)?.progress ?: 0
 
         UpdatePromptDialog(
             updateInfo = updateInfo,
@@ -254,6 +284,7 @@ fun SasHQApp(
             isDownloading = isDownloading,
             isDownloaded = isDownloaded,
             isInstalling = isInstalling,
+
             downloadProgress = downloadProgress,
 
             onUpdate = {
@@ -262,14 +293,10 @@ fun SasHQApp(
 
                     is UpdateUiState.Available,
                     is UpdateUiState.Error -> {
-
-                        updateViewModel.downloadUpdate(
-                            updateInfo
-                        )
+                        updateViewModel.downloadUpdate(updateInfo)
                     }
 
                     is UpdateUiState.Downloaded -> {
-
                         updateViewModel.installUpdate()
                     }
 

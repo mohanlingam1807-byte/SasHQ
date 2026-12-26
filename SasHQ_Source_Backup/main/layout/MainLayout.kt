@@ -23,16 +23,23 @@ fun MainLayout(
     onEngineToggle: () -> Unit,
     onSettingsClick: () -> Unit,
     onPageSelected: (String) -> Unit,
-    content: @Composable () -> Unit
+    onLoginClick: () -> Unit = {},
+    content: @Composable (
+        engineEnabled: Boolean,
+        onEngineToggle: () -> Unit
+    ) -> Unit
 ) {
+
     val colors = SasHQColors.Dark
 
     MaterialTheme {
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.background)
                 .drawBehind {
+
                     drawRect(
                         Brush.radialGradient(
                             colors = listOf(
@@ -55,28 +62,43 @@ fun MainLayout(
                         )
                     )
                 }
+
         ) {
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(
+                        horizontal = 14.dp,
+                        vertical = 10.dp
+                    ),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
+
+                // TOP BAR - ENGINE TOGGLE REMOVED
+
                 TopFloatingBar(
                     colors = colors,
-                    engineEnabled = engineEnabled,
-                    onEngineToggle = onEngineToggle,
-                    onSettingsClick = onSettingsClick
+                    onSettingsClick = onSettingsClick,
+                    onLoginClick = onLoginClick
                 )
+
+                // CURRENT PAGE CONTENT
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
                 ) {
-                    content()
+
+                    content(
+                        engineEnabled,
+                        onEngineToggle
+                    )
                 }
+
+                // BOTTOM NAVIGATION
 
                 BottomFloatingBar(
                     colors = colors,

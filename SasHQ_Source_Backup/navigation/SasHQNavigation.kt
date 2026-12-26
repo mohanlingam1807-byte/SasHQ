@@ -3,7 +3,7 @@ package com.mohan.sashq.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 
 import com.mohan.sashq.domain.engine.SasHQEngine
@@ -16,21 +16,24 @@ fun SasHQNavigation(
     engine: SasHQEngine,
     engineEnabled: Boolean,
     report: FetcherReportState,
+    onEngineToggle: () -> Unit,
     onNavigate: (String) -> Unit,
     onClearLogs: () -> Unit
 ) {
 
     Box(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxSize()
     ) {
 
         when (selectedPage) {
 
             "Settings" -> {
+
                 NotificationSettingsScreen(
                     colors = com.mohan.sashq.ui.theme.SasHQColors.Dark,
                     engineEnabled = engineEnabled,
                     report = report,
+                    onEngineToggle = onEngineToggle,
 
                     onOpenUpdates = {
                         onNavigate("Updates")
@@ -58,4 +61,3 @@ fun SasHQNavigation(
         }
     }
 }
-
