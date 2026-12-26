@@ -1,4 +1,4 @@
-
+﻿
 package com.mohan.sashq.domain.engine
 
 import android.Manifest
@@ -326,11 +326,11 @@ suspend fun clearAllLogs() {
                 nextFetchTimeIst = nextFetchTime,
 
                 schedule = MonitoringSchedule(
-                    workingStart = "09:00 AM",
-                    workingEnd = "07:00 AM",
-                    sleepStart = "07:00 AM",
-                    sleepEnd = "09:00 AM"
-                )
+    workingStart = "09:00 AM",
+    workingEnd = "07:00 PM",
+    sleepStart = "07:00 PM",
+    sleepEnd = "09:00 AM"
+)
             )
         }
 

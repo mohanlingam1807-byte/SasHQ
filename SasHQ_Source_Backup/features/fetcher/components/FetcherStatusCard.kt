@@ -16,17 +16,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mohan.sashq.features.fetcher.models.FetcherStatus
+import com.mohan.sashq.main.components.EngineToggle
 
 @Composable
 fun FetcherStatusCard(
     engineEnabled: Boolean,
     status: FetcherStatus?,
     nextFetchTime: String?,
+    onEngineToggle: () -> Unit,
     countdown: String? = null
 ) {
 
-    // Engine OFF always overrides other states.
-    // Unknown defaults to Active when enabled.
     val effectiveStatus = when {
         !engineEnabled -> FetcherStatus.DISABLED
         status == null -> FetcherStatus.ACTIVE
@@ -73,15 +73,11 @@ fun FetcherStatusCard(
                 accent.copy(alpha = 0.55f),
                 RoundedCornerShape(20.dp)
             )
-            .padding(
-                horizontal = 14.dp,
-                vertical = 13.dp
-            ),
+            .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
 
-        // STATUS ICON
-
+        // SINE WAVE ICON
         Box(
             modifier = Modifier
                 .size(44.dp)
@@ -90,17 +86,26 @@ fun FetcherStatusCard(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "âˆ¿",
+                text = "∿",
                 color = accent,
-                fontSize = 29.sp,
+                fontSize = 34.sp,
                 fontWeight = FontWeight.Bold
             )
         }
 
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(10.dp))
 
-        // FETCHER STATUS
+        // ENGINE TOGGLE — NOW BESIDE THE SINE WAVE
+        EngineToggle(
+            enabled = engineEnabled,
+            onToggle = onEngineToggle,
+            modifier = Modifier,
+            compact = true
+        )
 
+        Spacer(Modifier.width(14.dp))
+
+        // FETCHER STATUS — NO TOGGLE INSIDE THIS COLUMN
         Column(
             modifier = Modifier.weight(1f)
         ) {
@@ -108,7 +113,7 @@ fun FetcherStatusCard(
             Text(
                 text = "Fetcher Status",
                 color = Color.White,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
 
@@ -117,9 +122,8 @@ fun FetcherStatusCard(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
                 Box(
-                    Modifier
+                    modifier = Modifier
                         .size(9.dp)
                         .clip(CircleShape)
                         .background(accent)
@@ -143,6 +147,7 @@ fun FetcherStatusCard(
         }
 
         // DIVIDER
+        Spacer(Modifier.width(12.dp))
 
         Box(
             modifier = Modifier
@@ -154,7 +159,6 @@ fun FetcherStatusCard(
         Spacer(Modifier.width(12.dp))
 
         // NEXT FETCH
-
         Column(
             modifier = Modifier.weight(0.85f)
         ) {
@@ -189,4 +193,3 @@ fun FetcherStatusCard(
         }
     }
 }
-

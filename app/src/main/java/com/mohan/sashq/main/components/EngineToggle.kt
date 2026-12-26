@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.sp
 fun EngineToggle(
     enabled: Boolean,
     onToggle: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
 
     val trackColor by animateColorAsState(
@@ -42,20 +43,20 @@ fun EngineToggle(
     )
 
     val knobPosition by animateDpAsState(
-        if (enabled) 13.dp else 2.dp,
+        if (enabled) 8.dp else 2.dp,
         tween(250),
         label = "KnobPosition"
     )
 
     Row(
         modifier = modifier
-            .width(72.dp)
-            .height(38.dp)
+            .width(48.dp)
+            .height(30.dp)
             .clip(CircleShape)
             .background(Color(0xFF09091F))
             .border(1.dp, Color(0xFF39305F), CircleShape)
             .clickable { onToggle() }
-            .padding(horizontal = 7.dp),
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -63,14 +64,14 @@ fun EngineToggle(
         Text(
             text = "◉",
             color = iconColor,
-            fontSize = 19.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold
         )
 
         Box(
             modifier = Modifier
-                .width(34.dp)
-                .height(23.dp)
+                .width(25.dp)
+                .height(19.dp)
                 .clip(CircleShape)
                 .background(trackColor),
             contentAlignment = Alignment.CenterStart
@@ -79,10 +80,9 @@ fun EngineToggle(
             Box(
                 modifier = Modifier
                     .offset(x = knobPosition)
-                    .size(19.dp)
+                    .size(15.dp)
                     .background(Color.White, CircleShape)
             )
         }
     }
 }
-

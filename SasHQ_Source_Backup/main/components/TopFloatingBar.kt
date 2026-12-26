@@ -4,30 +4,63 @@ package com.mohan.sashq.main.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+
 import com.mohan.sashq.R
+import com.mohan.sashq.features.dashboard.DashboardViewModel
 import com.mohan.sashq.ui.theme.SasHQPalette
 
 @Composable
 fun TopFloatingBar(
     colors: SasHQPalette,
-    engineEnabled: Boolean,
-    onEngineToggle: () -> Unit,
-    onSettingsClick: () -> Unit
+    onSettingsClick: () -> Unit,
+    onLoginClick: () -> Unit
 ) {
+
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val compact = screenWidth < 360
+
+    val logoSize = if (compact) 36.dp else 44.dp
+    val notificationSize = if (compact) 38.dp else 44.dp
+
+    val horizontalPadding = if (compact) 6.dp else 10.dp
+    val itemSpacing = if (compact) 4.dp else 8.dp
+
+    val titleSize = if (compact) 16.sp else 19.sp
+
+    // Dashboard ViewModel
+    val dashboardViewModel: DashboardViewModel = viewModel()
+    val dashboardState by dashboardViewModel.state.collectAsState()
+
+    // Locally stored student data
+    val student = dashboardState.student
+
+    // Greeting
+    val greeting = if (student != null) {
+        "Hello, ${student.name}!"
+    } else {
+        "DEMO MODE."
+    }
 
     Row(
         modifier = Modifier
@@ -48,16 +81,16 @@ fun TopFloatingBar(
                 )
             )
             .border(
-                width = 1.dp,
-                color = colors.border,
-                shape = RoundedCornerShape(28.dp)
+                1.dp,
+                colors.border,
+                RoundedCornerShape(28.dp)
             )
             .padding(
-                horizontal = 10.dp,
-                vertical = 12.dp
+                horizontal = horizontalPadding,
+                vertical = 9.dp
             ),
-
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(itemSpacing)
     ) {
 
         // SasHQ Logo
@@ -65,57 +98,69 @@ fun TopFloatingBar(
             painter = painterResource(R.drawable.sashq_logo),
             contentDescription = "SasHQ Logo",
             modifier = Modifier
-                .size(46.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .size(logoSize)
+                .clip(RoundedCornerShape(11.dp))
                 .background(colors.surface)
                 .border(
                     1.dp,
                     colors.border,
-                    RoundedCornerShape(14.dp)
+                    RoundedCornerShape(11.dp)
                 ),
             contentScale = ContentScale.Crop
         )
 
-        Spacer(modifier = Modifier.width(9.dp))
-
-        // Branding
+        // Branding and Greeting
         Column(
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy((-2).dp)
         ) {
 
             Text(
                 text = "SasHQ",
-                fontSize = 22.sp,
+                modifier = Modifier.offset(y = 2.dp),
+                fontSize = titleSize,
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
             Text(
-                text = "SASTRA HEADQUARTERS",
-                fontSize = 8.sp,
-                letterSpacing = 1.sp,
-                fontWeight = FontWeight.Medium,
-                color = colors.textSecondary,
-                maxLines = 1
+                text = greeting,
+                fontSize = if (compact) 11.sp else 13.sp,
+                fontWeight = FontWeight.Normal,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
-        Spacer(modifier = Modifier.width(8.dp))
-
-        // Independent animated engine control
-        EngineToggle(
-            enabled = engineEnabled,
-            onToggle = onEngineToggle
+        // SASTRA Login Button
+        Image(
+            painter = painterResource(
+                R.drawable.neon_user_login_button
+            ),
+            contentDescription = "SASTRA Login",
+            modifier = Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(colors.surface)
+                .border(
+                    1.dp,
+                    colors.border,
+                    CircleShape
+                )
+                .clickable {
+                    onLoginClick()
+                },
+            contentScale = ContentScale.Crop
         )
-
-        Spacer(modifier = Modifier.width(9.dp))
 
         // Notification Center
         NotificationCenterButton(
             colors = colors,
-            onClick = onSettingsClick
+            onClick = onSettingsClick,
+            buttonSize = notificationSize
         )
     }
 }
-
